@@ -1,0 +1,706 @@
+<div id="app"></div>
+<style>
+  :root{
+    --bg:#F2EEE4;
+    --surface:#FFFFFF;
+    --surface-alt:#FBF8F1;
+    --ink:#2B2823;
+    --ink-soft:#6B6558;
+    --border:#DDD5C2;
+    --accent:#3C6E63;
+    --accent-dark:#264B43;
+    --renewed:#4B6B3F;
+    --renewed-bg:#E7EEE1;
+    --refuse:#9B4038;
+    --refuse-bg:#F3E3E0;
+    --unclear:#8A8578;
+    --unclear-bg:#EDEAE1;
+    --noanswer:#B5822B;
+    --noanswer-bg:#F5EBD6;
+  }
+  *{box-sizing:border-box;}
+  #app{
+    direction:rtl;
+    font-family:"Segoe UI","Arial Hebrew","Noto Sans Hebrew",Arial,sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+    min-height:100%;
+    padding:20px 16px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+  .header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    flex-wrap:wrap;gap:12px;margin-bottom:18px;border-bottom:2px solid var(--accent);padding-bottom:14px;
+  }
+  .header h1{font-size:22px;margin:0 0 4px;letter-spacing:.2px;}
+  .header .sub{color:var(--ink-soft);font-size:13px;}
+  .stream{color:var(--accent);}
+  .who{font-size:13px;color:var(--ink-soft);}
+  .who b{color:var(--ink);}
+  .btn{
+    background:var(--accent);border:none;border-radius:7px;padding:7px 14px;
+    font-family:inherit;font-size:12.5px;color:#fff;cursor:pointer;font-weight:600;
+  }
+  .btn:hover{background:var(--accent-dark);}
+  .btn.ghost{background:none;border:1px solid var(--border);color:var(--ink-soft);}
+  .btn.ghost:hover{background:var(--surface-alt);}
+  .btn:disabled{opacity:.5;cursor:default;}
+
+  .login-wrap, .center-wrap{min-height:70vh;display:flex;align-items:center;justify-content:center;}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:32px 28px;max-width:380px;width:100%;box-shadow:0 2px 10px rgba(0,0,0,.04);
+  }
+  .card h2{margin:0 0 4px;font-size:19px;}
+  .card .sub{color:var(--ink-soft);font-size:12.5px;margin-bottom:20px;}
+  .card label{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:4px;margin-top:12px;}
+  .card select, .card input[type=text], .card input[type=password]{
+    width:100%;font-family:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--border);
+    border-radius:8px;background:var(--surface-alt);color:var(--ink);
+  }
+  .card button.go{
+    width:100%;margin-top:20px;padding:10px;border:none;border-radius:8px;background:var(--accent);
+    color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .card button.go:hover{background:var(--accent-dark);}
+  .card button.go:disabled{opacity:.5;cursor:default;}
+  .msg-err{color:var(--refuse);font-size:12px;margin-top:10px;min-height:16px;white-space:pre-wrap;text-align:right;line-height:1.5;}
+  .msg-ok{color:var(--renewed);font-size:12.5px;margin-top:10px;min-height:16px;}
+
+  .file-drop{
+    display:block;border:2px dashed var(--border);border-radius:10px;padding:22px;text-align:center;
+    color:var(--ink-soft);font-size:13px;margin-top:14px;cursor:pointer;background:var(--surface-alt);
+  }
+  .file-drop:hover{border-color:var(--accent);color:var(--accent-dark);}
+  .file-drop input{display:none;}
+  .file-name{font-size:12px;color:var(--ink);margin-top:8px;font-weight:600;}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px;}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+  .stat .num{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .stat .lbl{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  .stat.renewed .num{color:var(--renewed);}
+  .stat.refuse .num{color:var(--refuse);}
+  .stat.noanswer .num{color:var(--noanswer);}
+  .stat.unassigned .num{color:var(--accent-dark);}
+
+  .toolbar{
+    display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:10px 12px;margin-bottom:14px;
+  }
+  .toolbar input[type=text], .toolbar select{
+    font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border);
+    border-radius:7px;background:var(--surface-alt);color:var(--ink);
+  }
+  .toolbar input[type=text]{flex:1;min-width:160px;}
+  .toolbar label.chk{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink-soft);white-space:nowrap;}
+  .toolbar .count{font-size:12px;color:var(--ink-soft);margin-inline-start:auto;white-space:nowrap;}
+
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;font-size:12px;}
+  .legend span{display:flex;align-items:center;gap:5px;color:var(--ink-soft);}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.renewed{background:var(--renewed);}
+  .dot.refuse{background:var(--refuse);}
+  .dot.unclear{background:var(--unclear);}
+  .dot.noanswer{background:var(--noanswer);}
+  .dot.plain{background:#C7BFA9;}
+
+  table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:10px;overflow:hidden;font-size:12.5px;}
+  thead th{
+    position:sticky;top:0;background:var(--accent-dark);color:#F2EEE4;
+    text-align:right;padding:9px 8px;font-weight:600;font-size:12px;white-space:nowrap;
+  }
+  tbody td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;}
+  tbody tr:hover{background:var(--surface-alt);}
+  .name{font-weight:600;}
+  .sub-line{color:var(--ink-soft);font-size:11px;margin-top:1px;}
+  .phone-link{color:var(--accent-dark);text-decoration:none;}
+  .phone-link:hover{text-decoration:underline;}
+  .amount{font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;}
+  .badge.active{background:#E1E9DE;color:var(--renewed);}
+  .badge.done{background:#E7E2D3;color:var(--ink-soft);}
+
+  select.edit, input.edit{
+    width:100%;font-family:inherit;font-size:12.5px;padding:5px 6px;border-radius:6px;
+    border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);
+  }
+  tr.row-renewed input.status-edit{background:var(--renewed-bg);border-color:var(--renewed);color:var(--renewed);}
+  tr.row-refuse input.status-edit{background:var(--refuse-bg);border-color:var(--refuse);color:var(--refuse);}
+  tr.row-unclear input.status-edit{background:var(--unclear-bg);border-color:var(--unclear);color:var(--unclear);}
+  tr.row-noanswer input.status-edit{background:var(--noanswer-bg);border-color:var(--noanswer);color:var(--noanswer);}
+  tr.row-renewed{border-inline-start:4px solid var(--renewed);}
+  tr.row-refuse{border-inline-start:4px solid var(--refuse);}
+  tr.row-unclear{border-inline-start:4px solid var(--unclear);}
+  tr.row-noanswer{border-inline-start:4px solid var(--noanswer);}
+
+  .save-flag{font-size:10px;color:var(--accent);opacity:0;transition:opacity .3s;margin-top:2px;}
+  .save-flag.show{opacity:1;}
+
+  .empty{padding:40px;text-align:center;color:var(--ink-soft);}
+  .footer-note{margin-top:14px;font-size:11.5px;color:var(--ink-soft);text-align:center;}
+  .meta-line{font-size:11.5px;color:var(--ink-soft);margin-bottom:10px;}
+
+  .del-btn{
+    background:none;border:1px solid var(--border);border-radius:6px;padding:5px 9px;
+    color:var(--refuse);cursor:pointer;font-size:13px;line-height:1;
+  }
+  .del-btn:hover{background:var(--refuse-bg);border-color:var(--refuse);}
+  .renew-info{font-size:11px;color:var(--renewed);margin-top:3px;font-weight:600;}
+
+  .modal-backdrop{
+    display:none;position:fixed;inset:0;background:rgba(43,40,35,.45);
+    align-items:center;justify-content:center;z-index:50;padding:16px;
+  }
+  .modal-card{
+    background:var(--surface);border-radius:14px;padding:24px;max-width:340px;width:100%;
+    box-shadow:0 8px 30px rgba(0,0,0,.15);
+  }
+  .modal-card h3{margin:0 0 4px;font-size:17px;}
+  .modal-card .sub{color:var(--ink-soft);font-size:12.5px;margin-bottom:16px;}
+  .modal-card label{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:4px;margin-top:12px;}
+  .modal-card input{
+    width:100%;font-family:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--border);
+    border-radius:8px;background:var(--surface-alt);color:var(--ink);
+  }
+  .modal-actions{display:flex;gap:8px;margin-top:20px;}
+  .modal-actions button{
+    flex:1;padding:9px;border-radius:8px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
+  }
+  .modal-actions .save{background:var(--accent);color:#fff;border:none;}
+  .modal-actions .save:hover{background:var(--accent-dark);}
+  .modal-actions .cancel{background:none;border:1px solid var(--border);color:var(--ink-soft);}
+  .modal-actions .cancel:hover{background:var(--surface-alt);}
+
+  @media (max-width:720px){
+    table, thead, tbody, tr, td, th{display:block;}
+    thead{display:none;}
+    tbody tr{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;padding:8px;}
+    tbody td{border:none;padding:4px 2px;}
+    tbody td::before{content:attr(data-label);display:block;font-size:10px;color:var(--ink-soft);margin-bottom:2px;}
+  }
+</style>
+<script>
+(function(){
+
+  // Login accounts. Passwords live in client-side code — fine for keeping
+  // callers looking at their own queue, not real security for sensitive data.
+  const ACCOUNTS = {
+    "מנהל":  {password:"nachala2026", role:"admin", label:"מנהל — נתנאל"},
+    "אמונה": {password:"amona123",   role:"caller", callerName:"אמונה אלבז"},
+    "מוריה": {password:"moria123",   role:"caller", callerName:"מוריה ערמון"}
+  };
+
+  const TREAT_OPTIONS = ["חידשו","לא רוצים לחדש","לא ברור/לא רלוונטי להתקשר שוב","אין מענה/צריך בירור"];
+
+  let dataset = null;   // {version, uploadedAt, filename, records:[...]}
+  let overlays = {};    // recordId -> {assigned, treat, notes, renewedAmount, renewedMonths}
+  let filtered = [];
+  let saveTimers = {};
+  let currentUser = null;
+  let xlsxLoadPromise = null;
+  let pendingRenewId = null;
+
+  const app = document.getElementById('app');
+
+  function fmt(n){ return (n===null||n===undefined||isNaN(n)) ? "-" : new Intl.NumberFormat('he-IL').format(n)+" ₪"; }
+  function escapeHtml(s){ return (s||"").toString().replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function escapeAttr(s){ return escapeHtml(s); }
+  function num(v){ if(v===""||v===undefined||v===null) return null; const n = parseFloat(String(v).replace(/[^\d.\-]/g,'')); return isNaN(n)?null:n; }
+  function fmtDate(v){
+    if(v instanceof Date && !isNaN(v)) return String(v.getDate()).padStart(2,'0')+"/"+String(v.getMonth()+1).padStart(2,'0')+"/"+v.getFullYear();
+    return v || "";
+  }
+
+  function classify(treat){
+    const t = (treat||"").trim();
+    if(!t) return "plain";
+    if(t.indexOf("חידש")>-1) return "renewed";
+    if(t.indexOf("לא רוצ")>-1) return "refuse";
+    if(t.indexOf("לא ברור")>-1 || t.indexOf("לא רלוונט")>-1 || t.indexOf("להסיר")>-1) return "unclear";
+    if(t.indexOf("אין מענה")>-1 || t.indexOf("לא עונה")>-1 || t.indexOf("לא ענה")>-1 || t.indexOf("תא קולי")>-1 || t.indexOf("לא תקין")>-1) return "noanswer";
+    return "plain";
+  }
+
+  function getVal(rec, field){
+    const o = overlays[rec.id];
+    if(o && o[field]!==undefined && o[field]!==null && o[field]!=="") return o[field];
+    return rec[field];
+  }
+
+  // Accept small header variations (extra spaces, common synonyms) instead of
+  // requiring an exact byte-for-byte match to the original sheet's headers.
+  const COL_SYNONYMS = {
+    status:   ["סטטוס"],
+    name:     ["שם לחשבונית","שם","שם מלא","שם התורם"],
+    email:    ["מייל","אימייל","דוא\"ל","דואל"],
+    phone:    ["מספר נייד","טלפון","נייד","מספר טלפון"],
+    date:     ["תאריך"],
+    project:  ["שם פרויקט","פרויקט"],
+    single:   ["סכום תרומה בודדת","סכום תרומה חודשי","סכום חודשי"],
+    months:   ["מספר חודשים","חודשים"],
+    total:    ["סכום תרומה כולל","סכום כולל","סה\"כ"],
+    assigned: ["שיבוץ טלפנית לטיפול","שיבוץ","טלפנית משובצת","טלפנית"],
+    treat:    ["סטטוס טיפול"],
+    notes:    ["הערות","הערה"]
+  };
+  function normKey(k){ return (k||"").toString().replace(/\s+/g,' ').trim(); }
+  function buildHeaderMap(sampleRow){
+    // sampleRow: object with the sheet's actual (normalized) header keys
+    const actualKeys = Object.keys(sampleRow);
+    const map = {};
+    Object.keys(COL_SYNONYMS).forEach(field=>{
+      const variants = COL_SYNONYMS[field];
+      const found = actualKeys.find(k => variants.indexOf(normKey(k))>-1);
+      if(found) map[field] = found;
+    });
+    return map;
+  }
+
+  function loadXLSXLib(){
+    if(xlsxLoadPromise) return xlsxLoadPromise;
+    xlsxLoadPromise = new Promise((resolve,reject)=>{
+      if(window.XLSX){ resolve(); return; }
+      const s = document.createElement('script');
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+      s.onload = ()=>resolve();
+      s.onerror = ()=>reject(new Error('שגיאה בטעינת ספריית קריאת הקבצים — בדוק/י חיבור לאינטרנט ונסה/י שוב'));
+      document.head.appendChild(s);
+      setTimeout(()=>{ if(!window.XLSX) reject(new Error('טעינת ספריית הקריאה נתקעה — בדוק/י חיבור לאינטרנט ונסה/י שוב')); }, 12000);
+    });
+    return xlsxLoadPromise;
+  }
+
+  async function parseFile(file){
+    await loadXLSXLib();
+    const buf = await file.arrayBuffer();
+    let wb;
+    try{
+      wb = XLSX.read(buf, {type:'array', cellDates:true});
+    }catch(e){
+      throw new Error('לא הצלחתי לפתוח את הקובץ. ודא/י שזהו קובץ xlsx/xls/csv תקין (לא PDF או קובץ פגום).');
+    }
+    if(!wb.SheetNames || wb.SheetNames.length===0){
+      throw new Error('לא נמצאו גיליונות בקובץ.');
+    }
+
+    const version = Date.now();
+    const records = [];
+    const debugInfo = [];
+    let idx = 0;
+
+    wb.SheetNames.forEach(sheetName=>{
+      const ws = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:""});
+      if(rows.length===0){ debugInfo.push(sheetName+': ריק'); return; }
+      const map = buildHeaderMap(rows[0]);
+      debugInfo.push(sheetName+': '+rows.length+' שורות, זוהו עמודות: '+Object.keys(map).join(', '));
+      if(!map.name){ return; } // this sheet doesn't look like a donor table — skip it
+
+      rows.forEach(row=>{
+        const name = (row[map.name]||"").toString().trim();
+        if(!name) return; // skip blank / legend / header-repeat rows
+        records.push({
+          id: "rec_"+version+"_"+(idx++),
+          status:   map.status   ? (row[map.status]||"").toString().trim()   : "",
+          name:     name,
+          email:    map.email    ? (row[map.email]||"").toString().trim()    : "",
+          phone:    map.phone    ? (row[map.phone]||"").toString().trim()    : "",
+          date:     map.date     ? fmtDate(row[map.date])                    : "",
+          project:  map.project  ? (row[map.project]||"").toString().trim() : "",
+          single:   map.single   ? num(row[map.single])                     : null,
+          months:   map.months   ? num(row[map.months])                     : null,
+          total:    map.total    ? num(row[map.total])                      : null,
+          assigned: map.assigned ? (row[map.assigned]||"").toString().trim(): "",
+          treat:    map.treat    ? (row[map.treat]||"").toString().trim()   : "",
+          notes:    map.notes    ? (row[map.notes]||"").toString().trim()   : ""
+        });
+      });
+    });
+
+    if(records.length===0){
+      const err = new Error('לא זוהו רשומות בקובץ. פרטי בדיקה: ' + debugInfo.join(' | '));
+      err.debug = debugInfo;
+      throw err;
+    }
+
+    return {version, uploadedAt: new Date().toISOString(), filename: file.name, records};
+  }
+
+  async function saveDataset(ds){
+    await window.storage.set('dataset', JSON.stringify(ds), true);
+  }
+  async function loadDataset(){
+    try{
+      const res = await window.storage.get('dataset', true);
+      if(res && res.value) return JSON.parse(res.value);
+    }catch(e){}
+    return null;
+  }
+
+  async function loadOverlaysForVersion(version){
+    overlays = {};
+    try{
+      const res = await window.storage.list('rec_'+version+'_', true);
+      if(res && res.keys && res.keys.length){
+        const results = await Promise.all(res.keys.map(k => window.storage.get(k, true).catch(()=>null)));
+        results.forEach(r=>{ if(r && r.value){ try{ overlays[r.key] = JSON.parse(r.value); }catch(e){} } });
+      }
+    }catch(e){}
+  }
+
+  function scheduleSave(id){
+    if(saveTimers[id]) clearTimeout(saveTimers[id]);
+    saveTimers[id] = setTimeout(async ()=>{
+      try{
+        await window.storage.set(id, JSON.stringify(overlays[id]||{}), true);
+        const flag = document.querySelector('.save-flag[data-id="'+id+'"]');
+        if(flag){ flag.classList.add('show'); setTimeout(()=>flag.classList.remove('show'), 1200); }
+      }catch(e){ console.error('save failed', e); }
+    }, 400);
+  }
+
+  function updateField(id, field, value){
+    if(!overlays[id]) overlays[id] = {};
+    overlays[id][field] = value;
+    scheduleSave(id);
+  }
+
+  window.__nd = {
+    setAssigned(id, val){ updateField(id,'assigned', val); renderStats(); flashSaved(id); },
+    setTreat(id, val){
+      updateField(id,'treat', val);
+      renderTable(); renderStats();
+      if(classify(val)==='renewed') openRenewModal(id);
+    },
+    setNotes(id, val){ updateField(id,'notes', val); },
+    deleteRecord(id){ openDeleteModal(id); }
+  };
+  function flashSaved(id){ const flag=document.querySelector('.save-flag[data-id="'+id+'"]'); if(flag){flag.classList.add('show');setTimeout(()=>flag.classList.remove('show'),1200);} }
+
+  let pendingDeleteId = null;
+  function openDeleteModal(id){
+    const rec = dataset.records.find(r=>r.id===id);
+    pendingDeleteId = id;
+    document.getElementById('deleteMsg').textContent = 'למחוק את הרשומה של ' + (rec?rec.name:'') + '? לא ניתן לשחזר.';
+    document.getElementById('deleteModal').style.display = 'flex';
+  }
+  function closeDeleteModal(){
+    document.getElementById('deleteModal').style.display = 'none';
+    pendingDeleteId = null;
+  }
+  function confirmDelete(){
+    if(!pendingDeleteId) return;
+    dataset.records = dataset.records.filter(r=>r.id!==pendingDeleteId);
+    saveDataset(dataset);
+    closeDeleteModal();
+    applyFilters();
+  }
+
+  function openRenewModal(id){
+    pendingRenewId = id;
+    const o = overlays[id] || {};
+    document.getElementById('renewAmount').value = o.renewedAmount!=null ? o.renewedAmount : '';
+    document.getElementById('renewMonths').value = o.renewedMonths!=null ? o.renewedMonths : '';
+    document.getElementById('renewModal').style.display = 'flex';
+    document.getElementById('renewAmount').focus();
+  }
+  function closeRenewModal(){
+    document.getElementById('renewModal').style.display = 'none';
+    pendingRenewId = null;
+  }
+  function saveRenewModal(){
+    if(!pendingRenewId) return;
+    const amount = num(document.getElementById('renewAmount').value);
+    const months = num(document.getElementById('renewMonths').value);
+    if(!overlays[pendingRenewId]) overlays[pendingRenewId] = {};
+    overlays[pendingRenewId].renewedAmount = amount;
+    overlays[pendingRenewId].renewedMonths = months;
+    scheduleSave(pendingRenewId);
+    closeRenewModal();
+    renderTable(); renderStats();
+  }
+
+  function callerOptions(){
+    const set = new Set(Object.values(ACCOUNTS).filter(a=>a.role==='caller').map(a=>a.callerName));
+    if(dataset) dataset.records.forEach(r=>{ const a = getVal(r,'assigned'); if(a) set.add(a); });
+    return Array.from(set);
+  }
+
+  function baseScope(){
+    if(!dataset) return [];
+    if(currentUser.role==='admin') return dataset.records;
+    return dataset.records.filter(r => getVal(r,'assigned') === currentUser.callerName);
+  }
+
+  function computeStats(list){
+    let total=list.length, renewed=0, refuse=0, noanswer=0, unassigned=0, renewedMonthly=0;
+    list.forEach(r=>{
+      const cls = classify(getVal(r,'treat'));
+      if(cls==='renewed'){
+        renewed++;
+        const o = overlays[r.id];
+        const amt = (o && o.renewedAmount!=null) ? o.renewedAmount : r.single;
+        renewedMonthly += (amt||0);
+      }
+      if(cls==='refuse') refuse++;
+      if(cls==='noanswer') noanswer++;
+      if(!getVal(r,'assigned')) unassigned++;
+    });
+    return {total, renewed, refuse, noanswer, unassigned, renewedMonthly};
+  }
+
+  function applyFilters(){
+    const scope = baseScope();
+    const q = (document.getElementById('q')?.value||"").trim().toLowerCase();
+    const statusF = document.getElementById('statusF')?.value||"";
+    const catF = document.getElementById('catF')?.value||"";
+    const unassignedOnly = currentUser.role==='admin' && document.getElementById('unassignedOnly')?.checked;
+
+    filtered = scope.filter(r=>{
+      if(statusF && r.status!==statusF) return false;
+      if(catF && classify(getVal(r,'treat'))!==catF) return false;
+      if(unassignedOnly && getVal(r,'assigned')) return false;
+      if(q){
+        const hay = (r.name+" "+r.phone+" "+r.email+" "+r.project).toLowerCase();
+        if(hay.indexOf(q)===-1) return false;
+      }
+      return true;
+    });
+    renderTable();
+    renderStats();
+  }
+
+  function renderStats(){
+    const s = computeStats(baseScope());
+    const unassignedCard = currentUser.role==='admin'
+      ? '<div class="stat unassigned"><div class="num">'+s.unassigned+'</div><div class="lbl">לא משובץ</div></div>' : '';
+    document.getElementById('statsRow').innerHTML =
+      '<div class="stat"><div class="num">'+s.total+'</div><div class="lbl">'+(currentUser.role==='admin'?'סה"כ רשומות':'הלידים שלי')+'</div></div>'+
+      '<div class="stat renewed"><div class="num">'+s.renewed+'</div><div class="lbl">חידשו</div></div>'+
+      '<div class="stat refuse"><div class="num">'+s.refuse+'</div><div class="lbl">לא רוצים לחדש</div></div>'+
+      '<div class="stat noanswer"><div class="num">'+s.noanswer+'</div><div class="lbl">אין מענה</div></div>'+
+      unassignedCard+
+      '<div class="stat"><div class="num">'+fmt(s.renewedMonthly)+'</div><div class="lbl">סה"כ חודשי — הו"ק שחודשו</div></div>';
+  }
+
+  function renderTable(){
+    const tbody = document.getElementById('tbody');
+    document.getElementById('resultCount').textContent = filtered.length + ' מתוך ' + baseScope().length + ' רשומות';
+    if(filtered.length===0){
+      tbody.innerHTML = '<tr><td colspan="8"><div class="empty">אין רשומות תואמות לסינון</div></td></tr>';
+      return;
+    }
+    const isAdmin = currentUser.role==='admin';
+    const opts = callerOptions();
+    tbody.innerHTML = filtered.map(function(r){
+      const assigned = getVal(r,'assigned') || "";
+      const treat = getVal(r,'treat') || "";
+      const notes = getVal(r,'notes') || "";
+      const cls = classify(treat);
+
+      let assignCell;
+      if(isAdmin){
+        let o = '<option value="">לא משובץ</option>';
+        opts.forEach(function(c){ o += '<option value="'+escapeAttr(c)+'" '+(assigned===c?'selected':'')+'>'+escapeHtml(c)+'</option>'; });
+        assignCell = '<select class="edit" onchange="__nd.setAssigned(\'' + r.id + '\', this.value)">' + o + '</select>';
+      } else {
+        assignCell = '<span class="sub-line">'+escapeHtml(assigned)+'</span>';
+      }
+
+      // build treat select — include the current value as an extra option if it doesn't
+      // exactly match one of the standard categories, so imported free text isn't lost.
+      let treatOpts = '<option value="">טרם טופל</option>';
+      let matched = treat==='';
+      TREAT_OPTIONS.forEach(function(opt){
+        if(opt===treat) matched = true;
+        treatOpts += '<option value="'+escapeAttr(opt)+'" '+(treat===opt?'selected':'')+'>'+escapeHtml(opt)+'</option>';
+      });
+      if(!matched && treat){
+        treatOpts = '<option value="'+escapeAttr(treat)+'" selected>'+escapeHtml(treat)+' (מקורי)</option>' + treatOpts;
+      }
+
+      const ov = overlays[r.id];
+      let renewInfo = '';
+      if(cls==='renewed'){
+        const amt = (ov && ov.renewedAmount!=null) ? ov.renewedAmount : r.single;
+        const mon = (ov && ov.renewedMonths!=null) ? ov.renewedMonths : null;
+        if(amt!=null || mon!=null){
+          renewInfo = '<div class="renew-info">'+fmt(amt)+' לחודש'+(mon!=null?' · '+mon+' חודשים':'')+'</div>';
+        }
+      }
+
+      let html = '<tr class="row-'+cls+'">';
+      html += '<td data-label="סטטוס"><span class="badge '+(r.status==='פעיל'?'active':'done')+'">'+escapeHtml(r.status)+'</span></td>';
+      html += '<td data-label="שם"><div class="name">'+escapeHtml(r.name)+'</div><div class="sub-line">'+escapeHtml(r.project)+'</div></td>';
+      html += '<td data-label="טלפון"><a class="phone-link" href="tel:'+escapeAttr(r.phone)+'">'+escapeHtml(r.phone)+'</a><div class="sub-line">'+escapeHtml(r.email)+'</div></td>';
+      html += '<td data-label="תרומה"><div class="amount">'+fmt(r.single)+' × '+(r.months==null?'-':r.months)+'</div><div class="sub-line">סה"כ '+fmt(r.total)+' · '+escapeHtml(r.date)+'</div></td>';
+      if(isAdmin) html += '<td data-label="טלפנית משובצת">'+assignCell+'</td>';
+      html += '<td data-label="סטטוס טיפול"><select class="edit status-edit" onchange="__nd.setTreat(\''+r.id+'\', this.value)">'+treatOpts+'</select>'+renewInfo+'</td>';
+      html += '<td data-label="הערות"><input class="edit" type="text" value="'+escapeAttr(notes)+'" placeholder="הערה..." onchange="__nd.setNotes(\''+r.id+'\', this.value)"><div class="save-flag" data-id="'+r.id+'">נשמר ✓</div></td>';
+      if(isAdmin) html += '<td data-label="מחיקה"><button class="del-btn" onclick="__nd.deleteRecord(\''+r.id+'\')">🗑</button></td>';
+      html += '</tr>';
+      return html;
+    }).join('');
+  }
+
+  function renderLogin(){
+    app.innerHTML =
+      '<div class="login-wrap"><div class="card">'+
+      '<h2>מעקב תרומות נחלה</h2>'+
+      '<div class="sub">כניסה לדשבורד הטלפניות</div>'+
+      '<label>משתמש</label>'+
+      '<select id="loginUser">'+
+      '<option value="מנהל">מנהל</option>'+
+      '<option value="אמונה">אמונה אלבז</option>'+
+      '<option value="מוריה">מוריה ערמון</option>'+
+      '</select>'+
+      '<label>סיסמה</label>'+
+      '<input type="password" id="loginPass" placeholder="סיסמה">'+
+      '<button class="go" id="loginBtn">כניסה</button>'+
+      '<div class="msg-err" id="loginErr"></div>'+
+      '</div></div>';
+    document.getElementById('loginBtn').addEventListener('click', doLogin);
+    document.getElementById('loginPass').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
+  }
+
+  function doLogin(){
+    const u = document.getElementById('loginUser').value;
+    const p = document.getElementById('loginPass').value;
+    const acc = ACCOUNTS[u];
+    if(acc && acc.password === p){
+      currentUser = Object.assign({username:u}, acc);
+      boot();
+    } else {
+      document.getElementById('loginErr').textContent = 'סיסמה שגויה';
+    }
+  }
+
+  function logout(){ currentUser = null; renderLogin(); }
+
+  function renderUploadScreen(forAdmin){
+    let inner = '<h2>'+(forAdmin ? 'העלאת קובץ נתונים' : 'אין עדיין נתונים')+'</h2>';
+    inner += '<div class="sub">'+(forAdmin ? 'העלה קובץ Excel (.xlsx) או CSV עם עמודות התורמים' : 'המנהל עדיין לא העלה קובץ תורמים. נסה/י שוב בקרוב.')+'</div>';
+    if(forAdmin){
+      inner += '<label class="file-drop" id="dropZone"><input type="file" id="fileInput" accept=".xlsx,.xls,.csv">📄 לחץ/י לבחירת קובץ אקסל / CSV<div class="file-name" id="fileName"></div></label>';
+      inner += '<div class="msg-err" id="uploadErr"></div><div class="msg-ok" id="uploadOk"></div>';
+    } else {
+      inner += '<button class="go" id="refreshBtn" style="margin-top:20px;">רענון</button>';
+    }
+    inner += '<button class="btn ghost" id="logoutBtn2" style="margin-top:14px;width:100%;">יציאה</button>';
+    app.innerHTML = '<div class="center-wrap"><div class="card" style="max-width:420px;">'+inner+'</div></div>';
+    document.getElementById('logoutBtn2').addEventListener('click', logout);
+    if(forAdmin){
+      document.getElementById('fileInput').addEventListener('change', onFileChosen);
+    } else {
+      document.getElementById('refreshBtn').addEventListener('click', boot);
+    }
+  }
+
+  async function onFileChosen(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('uploadErr').textContent = '';
+    document.getElementById('uploadOk').textContent = 'קורא את הקובץ...';
+    try{
+      const ds = await parseFile(file);
+      if(ds.records.length===0){
+        document.getElementById('uploadErr').textContent = 'לא נמצאו רשומות תקינות בקובץ. בדוק שכותרות העמודות תואמות.';
+        document.getElementById('uploadOk').textContent = '';
+        return;
+      }
+      await saveDataset(ds);
+      dataset = ds;
+      await loadOverlaysForVersion(ds.version);
+      document.getElementById('uploadOk').textContent = 'נטען בהצלחה — ' + ds.records.length + ' רשומות';
+      setTimeout(function(){ renderApp(); }, 500);
+    }catch(err){
+      console.error(err);
+      document.getElementById('uploadErr').textContent = 'שגיאה בקריאת הקובץ: ' + err.message;
+      document.getElementById('uploadOk').textContent = '';
+    }
+  }
+
+  function renderApp(){
+    const isAdmin = currentUser.role==='admin';
+    let html = '<div class="wrap">';
+    html += '<div class="header"><div>';
+    html += '<h1>מעקב <span class="stream">נחל</span>ה תרומות · דשבורד '+(isAdmin?'מנהל':'טלפנית')+'</h1>';
+    html += '<div class="sub">'+(isAdmin ? 'תצוגה מלאה של כל הרשומות' : 'הלידים המשובצים אליך בלבד')+'</div>';
+    html += '</div><div style="display:flex;align-items:center;gap:10px;">';
+    html += '<span class="who">מחוברת/ת: <b>'+escapeHtml(currentUser.label)+'</b></span>';
+    if(isAdmin) html += '<button class="btn ghost" id="newFileBtn">טעינת קובץ חדש</button>';
+    html += '<button class="btn ghost" id="logoutBtn">יציאה</button>';
+    html += '</div></div>';
+    html += '<div class="meta-line">קובץ: '+escapeHtml(dataset.filename)+' · הועלה '+new Date(dataset.uploadedAt).toLocaleString('he-IL')+'</div>';
+    html += '<div class="stats" id="statsRow"></div>';
+    html += '<div class="legend">'+
+      '<span><span class="dot renewed"></span> חידשו</span>'+
+      '<span><span class="dot refuse"></span> לא רוצים לחדש</span>'+
+      '<span><span class="dot unclear"></span> לא ברור / לא רלוונטי</span>'+
+      '<span><span class="dot noanswer"></span> אין מענה / צריך בירור</span>'+
+      '<span><span class="dot plain"></span> טרם טופל</span>'+
+      '</div>';
+    html += '<div class="toolbar">';
+    html += '<input type="text" id="q" placeholder="חיפוש לפי שם, טלפון, מייל או פרויקט...">';
+    html += '<select id="statusF"><option value="">כל הסטטוסים</option><option value="פעיל">פעיל</option><option value="הושלם">הושלם</option></select>';
+    html += '<select id="catF"><option value="">כל קטגוריות הטיפול</option><option value="renewed">חידשו</option><option value="refuse">לא רוצים לחדש</option><option value="unclear">לא ברור / לא רלוונטי</option><option value="noanswer">אין מענה</option><option value="plain">טרם טופל</option></select>';
+    if(isAdmin) html += '<label class="chk"><input type="checkbox" id="unassignedOnly"> רק ללא שיבוץ</label>';
+    html += '<span class="count" id="resultCount"></span>';
+    html += '</div>';
+    html += '<div style="overflow:auto;max-height:65vh;border-radius:10px;"><table><thead><tr>';
+    html += '<th>סטטוס</th><th>שם / פרויקט</th><th>יצירת קשר</th><th>תרומה</th>';
+    if(isAdmin) html += '<th>שיבוץ</th>';
+    html += '<th>סטטוס טיפול</th><th>הערות</th>';
+    if(isAdmin) html += '<th>מחיקה</th>';
+    html += '</tr></thead><tbody id="tbody"></tbody></table></div>';
+    html += '<div class="footer-note">העדכונים נשמרים מיידית ומשותפים לכל מי שמחובר/ת לדשבורד הזה.</div>';
+    html += '</div>';
+    html += '<div class="modal-backdrop" id="renewModal"><div class="modal-card">'+
+      '<h3>פרטי חידוש הו"ק</h3>'+
+      '<div class="sub">כמה כל חודש ולמשך כמה זמן?</div>'+
+      '<label>סכום חודשי (₪)</label>'+
+      '<input type="number" id="renewAmount" placeholder="לדוגמה: 100">'+
+      '<label>למשך כמה חודשים</label>'+
+      '<input type="number" id="renewMonths" placeholder="לדוגמה: 12">'+
+      '<div class="modal-actions">'+
+      '<button class="cancel" id="renewCancel">ביטול</button>'+
+      '<button class="save" id="renewSave">שמירה</button>'+
+      '</div></div></div>';
+    html += '<div class="modal-backdrop" id="deleteModal"><div class="modal-card">'+
+      '<h3>מחיקת רשומה</h3>'+
+      '<div class="sub" id="deleteMsg"></div>'+
+      '<div class="modal-actions">'+
+      '<button class="cancel" id="deleteCancel">ביטול</button>'+
+      '<button class="save" id="deleteConfirm" style="background:var(--refuse);">מחיקה</button>'+
+      '</div></div></div>';
+    app.innerHTML = html;
+
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+    if(isAdmin) document.getElementById('newFileBtn').addEventListener('click', function(){ renderUploadScreen(true); });
+    document.getElementById('q').addEventListener('input', applyFilters);
+    document.getElementById('statusF').addEventListener('change', applyFilters);
+    document.getElementById('catF').addEventListener('change', applyFilters);
+    if(isAdmin) document.getElementById('unassignedOnly').addEventListener('change', applyFilters);
+    document.getElementById('renewCancel').addEventListener('click', closeRenewModal);
+    document.getElementById('renewSave').addEventListener('click', saveRenewModal);
+    document.getElementById('deleteCancel').addEventListener('click', closeDeleteModal);
+    document.getElementById('deleteConfirm').addEventListener('click', confirmDelete);
+    applyFilters();
+  }
+
+  async function boot(){
+    dataset = await loadDataset();
+    if(!dataset || !dataset.records || dataset.records.length===0){
+      renderUploadScreen(currentUser.role==='admin');
+      return;
+    }
+    await loadOverlaysForVersion(dataset.version);
+    renderApp();
+  }
+
+  renderLogin();
+})();
+</script>
